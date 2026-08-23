@@ -1,0 +1,5 @@
+project_id            = "my-diet-agent-gcp-project"
+region                = "us-central1"
+environment           = "dev"
+gemini_api_key        = "AIzaSy..."
+enable_dlp_inspection = true

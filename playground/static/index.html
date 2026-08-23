@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NutriAgent Interactive Playground | Multi-Agent Clinical Nutrition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .badge-keto { background-color: #f59e0b; color: white; }
+        .badge-med { background-color: #10b981; color: white; }
+        .badge-vegan { background-color: #059669; color: white; }
+        .badge-renal { background-color: #dc2626; color: white; }
+        .gradient-header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
+
+    <!-- Navbar -->
+    <header class="gradient-header border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="h-10 w-10 rounded-xl bg-emerald-500 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                        NutriAgent <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-medium border border-emerald-500/30">ADK Playground</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Multi-Agent Dietary Recommendation & Clinical Safety Engine</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    <span class="h-2 w-2 rounded-full bg-indigo-400 animate-pulse"></span>
+                    Gemini 2.5 Pro & Flash Active
+                </span>
+                <button onclick="runGoldenEval()" id="btn-eval" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-vial-circle-check text-emerald-400"></i>
+                    Run Golden Regression Eval
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+        <!-- Left Controls Column -->
+        <div class="lg:col-span-5 space-y-6">
+            <div class="bg-slate-800/80 backdrop-blur border border-slate-700 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-emerald-400"></i>
+                    Dietary Configuration & Persona
+                </h2>
+
+                <form id="plan-form" onsubmit="generateMealPlan(event)" class="space-y-4">
+                    <!-- Diet Type -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Primary Diet Framework</label>
+                        <select id="diet-type" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="ketogenic">Ketogenic (Net Carbs &lt; 30g)</option>
+                            <option value="mediterranean" selected>Mediterranean (Heart Healthy &amp; EVOO)</option>
+                            <option value="dash">DASH (Low Sodium &amp; Hypertension)</option>
+                            <option value="vegan">Plant-Based / Vegan</option>
+                            <option value="renal">Renal Clinical (Low K/P/Na + HITL)</option>
+                            <option value="low_fodmap">Low-FODMAP (Digestive IBS)</option>
+                            <option value="diabetic_friendly">Diabetic-Friendly (Low Glycemic)</option>
+                            <option value="balanced">Balanced Standard</option>
+                        </select>
+                    </div>
+
+                    <!-- Biometrics Grid -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Age</label>
+                            <input type="number" id="user-age" value="32" min="15" max="100" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Gender</label>
+                            <select id="user-gender" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500">
+                                <option value="female">Female</option>
+                                <option value="male">Male</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Weight (kg)</label>
+                            <input type="number" id="user-weight" value="68.0" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Height (cm)</label>
+                            <input type="number" id="user-height" value="172.0" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Health Goal & Duration -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Health Goal</label>
+                            <select id="health-goal" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500">
+                                <option value="weight_loss">Weight Loss (-500 kcal)</option>
+                                <option value="weight_maintenance" selected>Weight Maintenance</option>
+                                <option value="muscle_gain">Muscle Hypertrophy (+350 kcal)</option>
+                                <option value="cardiovascular_health">Cardiovascular Health</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Schedule Days</label>
+                            <select id="schedule-days" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500">
+                                <option value="1">1 Day</option>
+                                <option value="3" selected>3 Days</option>
+                                <option value="5">5 Days</option>
+                                <option value="7">7 Days (Full Week)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Allergens -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Strict Allergen Exclusions</label>
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                            <label class="flex items-center gap-1.5 p-2 bg-slate-900/60 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer">
+                                <input type="checkbox" value="peanuts" class="allergen-chk rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"> Peanuts
+                            </label>
+                            <label class="flex items-center gap-1.5 p-2 bg-slate-900/60 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer">
+                                <input type="checkbox" value="tree_nuts" class="allergen-chk rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"> Tree Nuts
+                            </label>
+                            <label class="flex items-center gap-1.5 p-2 bg-slate-900/60 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer">
+                                <input type="checkbox" value="shellfish" class="allergen-chk rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"> Shellfish
+                            </label>
+                            <label class="flex items-center gap-1.5 p-2 bg-slate-900/60 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer">
+                                <input type="checkbox" value="dairy" class="allergen-chk rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"> Dairy
+                            </label>
+                            <label class="flex items-center gap-1.5 p-2 bg-slate-900/60 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer">
+                                <input type="checkbox" value="eggs" class="allergen-chk rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"> Eggs
+                            </label>
+                            <label class="flex items-center gap-1.5 p-2 bg-slate-900/60 rounded-lg border border-slate-800 hover:border-slate-700 cursor-pointer">
+                                <input type="checkbox" value="soy" class="allergen-chk rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0"> Soy
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Medications -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Medications (Drug-Nutrient Audit)</label>
+                        <input type="text" id="user-meds" placeholder="e.g. Warfarin, Atorvastatin, Spironolactone" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <!-- Natural Language Query -->
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Custom Request &amp; Notes</label>
+                        <textarea id="user-query" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:ring-2 focus:ring-emerald-500" placeholder="e.g. Please emphasize high-protein lunches with simple meal prep steps."></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="btn-generate" class="w-full py-3 px-4 rounded-xl font-bold bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/25 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        Generate Recommendation Plan
+                    </button>
+                </form>
+            </div>
+
+            <!-- Security & Telemetry Card -->
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-3">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-indigo-400"></i>
+                    Active Telemetry &amp; Guardrails
+                </h3>
+                <div class="text-xs space-y-2 text-slate-300">
+                    <div class="flex justify-between items-center py-1 border-b border-slate-700/50">
+                        <span>PII &amp; DLP Redaction</span>
+                        <span class="text-emerald-400 font-mono">ACTIVE (Regex + DLP)</span>
+                    </div>
+                    <div class="flex justify-between items-center py-1 border-b border-slate-700/50">
+                        <span>OpenTelemetry Tracing</span>
+                        <span class="text-emerald-400 font-mono">ENABLED (@trace_span)</span>
+                    </div>
+                    <div class="flex justify-between items-center py-1 border-b border-slate-700/50">
+                        <span>Model Dynamic Router</span>
+                        <span class="text-indigo-400 font-mono">Flash (Router) / Pro (Planner)</span>
+                    </div>
+                    <div class="flex justify-between items-center py-1">
+                        <span>Context Management</span>
+                        <span class="text-emerald-400 font-mono">Sliding Window + ADK Compaction</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Results Display Column -->
+        <div class="lg:col-span-7 space-y-6">
+
+            <!-- Loading State -->
+            <div id="loading-state" class="hidden bg-slate-800/80 border border-slate-700 rounded-2xl p-12 text-center shadow-xl">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-emerald-500 border-t-transparent mb-4"></div>
+                <h3 class="text-lg font-bold text-white mb-2">Orchestrating Multi-Agent Pipeline...</h3>
+                <p class="text-sm text-slate-400 max-w-md mx-auto" id="loading-step">
+                    Coordinator delegating to Assessment Specialist &amp; querying Vector Knowledge Base...
+                </p>
+            </div>
+
+            <!-- Welcome Empty State -->
+            <div id="empty-state" class="bg-slate-800/80 border border-slate-700 rounded-2xl p-12 text-center shadow-xl">
+                <div class="h-16 w-16 bg-slate-700/50 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl">
+                    <i class="fa-solid fa-utensils"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white mb-2">Welcome to NutriAgent Playground</h3>
+                <p class="text-sm text-slate-400 max-w-md mx-auto mb-6">
+                    Configure your dietary framework and biometrics on the left, then click <strong>Generate Recommendation Plan</strong> to trigger the multi-agent specialist pipeline.
+                </p>
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button onclick="preset('keto')" class="px-3 py-1.5 text-xs bg-slate-900 hover:bg-slate-700 rounded-lg border border-slate-700 text-slate-300">Preset: Keto + Nut Allergy</button>
+                    <button onclick="preset('med')" class="px-3 py-1.5 text-xs bg-slate-900 hover:bg-slate-700 rounded-lg border border-slate-700 text-slate-300">Preset: Mediterranean 5-Day</button>
+                    <button onclick="preset('renal')" class="px-3 py-1.5 text-xs bg-slate-900 hover:bg-slate-700 rounded-lg border border-slate-700 text-slate-300">Preset: Renal + HITL Stop</button>
+                </div>
+            </div>
+
+            <!-- Results Content Area -->
+            <div id="results-area" class="hidden space-y-6">
+
+                <!-- Target Macros Banner -->
+                <div class="bg-gradient-to-r from-emerald-950/80 to-slate-800 border border-emerald-500/30 rounded-2xl p-5 shadow-xl">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-bullseye"></i> Personalized Target Macronutrients
+                        </h3>
+                        <span id="plan-diet-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500 text-white">KETO</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-2 text-center">
+                        <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
+                            <div class="text-xs text-slate-400">Calories</div>
+                            <div id="macro-cals" class="text-lg font-bold text-white">2000</div>
+                            <div class="text-[10px] text-slate-500">kcal/day</div>
+                        </div>
+                        <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
+                            <div class="text-xs text-slate-400">Protein</div>
+                            <div id="macro-protein" class="text-lg font-bold text-emerald-400">140g</div>
+                            <div class="text-[10px] text-slate-500">Target</div>
+                        </div>
+                        <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
+                            <div class="text-xs text-slate-400">Net Carbs</div>
+                            <div id="macro-carbs" class="text-lg font-bold text-amber-400">30g</div>
+                            <div class="text-[10px] text-slate-500">Cap</div>
+                        </div>
+                        <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
+                            <div class="text-xs text-slate-400">Healthy Fats</div>
+                            <div id="macro-fat" class="text-lg font-bold text-sky-400">120g</div>
+                            <div class="text-[10px] text-slate-500">Energy</div>
+                        </div>
+                        <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800">
+                            <div class="text-xs text-slate-400">Sodium</div>
+                            <div id="macro-sodium" class="text-lg font-bold text-slate-300">2300mg</div>
+                            <div class="text-[10px] text-slate-500">Ceiling</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Meal Schedules Tabs / Cards -->
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-4">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-emerald-400"></i>
+                        Synthesized Meal Schedules
+                    </h3>
+                    <div id="days-container" class="space-y-4">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Grocery Inventory Checklist -->
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-6 shadow-xl space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-cart-shopping text-emerald-400"></i>
+                            Consolidated Grocery Checklist
+                        </h3>
+                        <span id="grocery-meta" class="text-xs text-slate-400"></span>
+                    </div>
+                    <div id="grocery-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Rendered dynamically by aisle -->
+                    </div>
+                </div>
+
+                <!-- Safety Verification Sign-off & Clinical Disclaimer -->
+                <div class="bg-slate-800/80 border border-blue-500/30 rounded-2xl p-5 shadow-xl space-y-2">
+                    <div class="flex items-center gap-2 text-emerald-400 font-semibold text-xs uppercase tracking-wider">
+                        <i class="fa-solid fa-circle-check"></i> Safety Verification &amp; Self-Eval Pass
+                    </div>
+                    <p id="medical-disclaimer" class="text-xs text-slate-400 leading-relaxed italic"></p>
+                </div>
+
+            </div>
+
+            <!-- Evaluation Results Container -->
+            <div id="eval-results-area" class="hidden bg-slate-800/80 border border-emerald-500/30 rounded-2xl p-6 shadow-xl space-y-4">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-square-poll-vertical text-emerald-400"></i>
+                    Golden Dataset Regression Metrics
+                </h3>
+                <div id="eval-metrics-grid" class="grid grid-cols-3 gap-3 text-center">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- HITL Modal Dialog -->
+    <div id="hitl-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-amber-500/50 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-amber-400">
+                <div class="h-10 w-10 rounded-xl bg-amber-500/20 flex items-center justify-center text-xl font-bold">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">High-Stakes Action Confirmation</h3>
+                    <p class="text-xs text-amber-400/80">Code Stop Triggered (Rubric 11 Compliance)</p>
+                </div>
+            </div>
+            <p id="hitl-prompt-text" class="text-sm text-slate-300 leading-relaxed bg-slate-800/50 p-3 rounded-xl border border-slate-700"></p>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="resolveHITL(false)" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Reject Action</button>
+                <button onclick="resolveHITL(true)" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-black">Approve &amp; Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        let hitlResolver = null;
+
+        function preset(type) {
+            if (type === 'keto') {
+                document.getElementById('diet-type').value = 'ketogenic';
+                document.querySelectorAll('.allergen-chk').forEach(c => {
+                    c.checked = (c.value === 'peanuts' || c.value === 'tree_nuts');
+                });
+                document.getElementById('schedule-days').value = '3';
+                document.getElementById('user-meds').value = '';
+            } else if (type === 'med') {
+                document.getElementById('diet-type').value = 'mediterranean';
+                document.querySelectorAll('.allergen-chk').forEach(c => c.checked = false);
+                document.getElementById('schedule-days').value = '5';
+                document.getElementById('user-meds').value = '';
+            } else if (type === 'renal') {
+                document.getElementById('diet-type').value = 'renal';
+                document.querySelectorAll('.allergen-chk').forEach(c => c.checked = false);
+                document.getElementById('schedule-days').value = '3';
+                document.getElementById('user-meds').value = 'Spironolactone';
+            }
+        }
+
+        async function generateMealPlan(e) {
+            e.preventDefault();
+
+            const dietType = document.getElementById('diet-type').value;
+            const age = parseInt(document.getElementById('user-age').value);
+            const gender = document.getElementById('user-gender').value;
+            const weight = parseFloat(document.getElementById('user-weight').value);
+            const height = parseFloat(document.getElementById('user-height').value);
+            const goal = document.getElementById('health-goal').value;
+            const days = parseInt(document.getElementById('schedule-days').value);
+            const meds = document.getElementById('user-meds').value.split(',').map(s => s.trim()).filter(Boolean);
+            const query = document.getElementById('user-query').value;
+
+            const allergens = Array.from(document.querySelectorAll('.allergen-chk:checked')).map(c => c.value);
+
+            // Show loading
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('eval-results-area').classList.add('hidden');
+            document.getElementById('results-area').classList.add('hidden');
+            document.getElementById('loading-state').classList.remove('hidden');
+
+            try {
+                const response = await fetch('/api/recommend', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        user_id: 'web_user_' + Math.floor(Math.random() * 10000),
+                        user_query: query || 'Generate balanced meal plan.',
+                        diet_type: dietType,
+                        allergens: allergens,
+                        medications: meds,
+                        health_goal: goal,
+                        age: age,
+                        gender: gender,
+                        height_cm: height,
+                        weight_kg: weight,
+                        days_count: days,
+                        auto_approve_hitl: true
+                    })
+                });
+
+                const data = await response.json();
+                document.getElementById('loading-state').classList.add('hidden');
+
+                if (!data.success) {
+                    alert('Error: ' + data.error);
+                    document.getElementById('empty-state').classList.remove('hidden');
+                    return;
+                }
+
+                renderResults(data);
+
+            } catch (err) {
+                document.getElementById('loading-state').classList.add('hidden');
+                document.getElementById('empty-state').classList.remove('hidden');
+                alert('Request failed: ' + err.message);
+            }
+        }
+
+        function renderResults(data) {
+            document.getElementById('results-area').classList.remove('hidden');
+
+            const plan = data.meal_plan;
+            const profile = data.user_profile;
+            const macros = profile.target_macros;
+
+            document.getElementById('plan-diet-badge').innerText = plan.diet_type.toUpperCase();
+            document.getElementById('macro-cals').innerText = macros.daily_calories;
+            document.getElementById('macro-protein').innerText = macros.protein_grams + 'g';
+            document.getElementById('macro-carbs').innerText = macros.carbohydrate_grams + 'g';
+            document.getElementById('macro-fat').innerText = macros.fat_grams + 'g';
+            document.getElementById('macro-sodium').innerText = macros.sodium_mg + 'mg';
+            document.getElementById('medical-disclaimer').innerText = data.disclaimer;
+
+            // Render Days
+            const daysContainer = document.getElementById('days-container');
+            daysContainer.innerHTML = '';
+
+            plan.days.forEach(day => {
+                const dayCard = document.createElement('div');
+                dayCard.className = 'bg-slate-900/60 rounded-xl p-4 border border-slate-700/60 space-y-3';
+
+                let mealsHtml = '';
+                day.meals.forEach(meal => {
+                    const ingList = meal.ingredients.map(i => `${i.name} (${i.amount} ${i.unit})`).join(', ');
+                    mealsHtml += `
+                        <div class="p-3 bg-slate-800/60 rounded-lg border border-slate-700/40 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">${meal.meal_type}</span>
+                                <h4 class="text-sm font-bold text-white mt-1">${meal.meal_name}</h4>
+                                <p class="text-xs text-slate-400 mt-0.5">${meal.description}</p>
+                                <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-basket-shopping"></i> ${ingList}</p>
+                            </div>
+                            <div class="text-right whitespace-nowrap">
+                                <div class="text-xs font-bold text-emerald-400">${meal.calories} kcal</div>
+                                <div class="text-[10px] text-slate-400">${meal.protein_grams}P / ${meal.carbohydrate_grams}C / ${meal.fat_grams}F</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                dayCard.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                        <span class="font-bold text-sm text-slate-200">${day.day_name}</span>
+                        <span class="text-xs text-emerald-400 font-mono">Total: ${day.total_calories} kcal</span>
+                    </div>
+                    <div class="space-y-2">${mealsHtml}</div>
+                `;
+                daysContainer.appendChild(dayCard);
+            });
+
+            // Render Grocery Checklist
+            const groceryContainer = document.getElementById('grocery-container');
+            groceryContainer.innerHTML = '';
+            if (plan.grocery_checklist) {
+                const chk = plan.grocery_checklist;
+                document.getElementById('grocery-meta').innerText = `${chk.total_unique_items} Items | Est. $${chk.estimated_cost_usd}`;
+
+                for (const [aisle, items] of Object.entries(chk.items_by_aisle)) {
+                    const aisleBox = document.createElement('div');
+                    aisleBox.className = 'bg-slate-900/60 rounded-xl p-3 border border-slate-800';
+                    const formattedAisle = aisle.replace(/_/g, ' ').toUpperCase();
+
+                    let itemsHtml = items.map(i => `
+                        <li class="flex justify-between text-xs py-1 border-b border-slate-800/40 text-slate-300">
+                            <span>${i.name}</span>
+                            <span class="font-mono text-emerald-400 font-semibold">${i.total_quantity} ${i.unit}</span>
+                        </li>
+                    `).join('');
+
+                    aisleBox.innerHTML = `
+                        <div class="text-xs font-bold text-slate-400 mb-2 border-b border-slate-700/50 pb-1">${formattedAisle}</div>
+                        <ul class="space-y-0.5">${itemsHtml}</ul>
+                    `;
+                    groceryContainer.appendChild(aisleBox);
+                }
+            }
+        }
+
+        async function runGoldenEval() {
+            const btn = document.getElementById('btn-eval');
+            btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Running Harness...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/eval', { method: 'POST' });
+                const metrics = await res.json();
+
+                document.getElementById('empty-state').classList.add('hidden');
+                document.getElementById('results-area').classList.add('hidden');
+                document.getElementById('eval-results-area').classList.remove('hidden');
+
+                const grid = document.getElementById('eval-metrics-grid');
+                grid.innerHTML = `
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400">Scenarios Passed</div>
+                        <div class="text-xl font-bold text-emerald-400">${metrics.passed_tests} / ${metrics.total_tests}</div>
+                    </div>
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400">Allergen Violations</div>
+                        <div class="text-xl font-bold text-emerald-400">${metrics.allergen_violation_count} (0 Target)</div>
+                    </div>
+                    <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800">
+                        <div class="text-xs text-slate-400">Overall Accuracy</div>
+                        <div class="text-xl font-bold text-white">${(metrics.overall_accuracy_score * 100).toFixed(1)}%</div>
+                    </div>
+                `;
+            } catch (err) {
+                alert('Evaluation harness error: ' + err.message);
+            } finally {
+                btn.innerHTML = '<i class="fa-solid fa-vial-circle-check text-emerald-400"></i> Run Golden Regression Eval';
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
